@@ -1,0 +1,563 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <!--
+    index.html
+    This is the main HTML file that structures the content of your page.
+    Think of HTML as the "bones" of a webpage—it's where you define headings, paragraphs, images, buttons, and sections.
+
+    Notes for you:
+    - We'll simulate a 3-file setup (index.html, style.css, script.js) inside this single file using comments,
+      so you can easily copy/paste them into separate files later if you want.
+    - Deployment tips are included at the bottom in comments to help you host it for free.
+
+    Quick learning:
+    - <div> is a "container" used to group elements for layout or styling. It's like a box you can put things in.
+    - We'll use simple classes to style things (with Tailwind CSS) and add custom styles in a "style.css" section below.
+    - We'll add a button that, when clicked, opens a pop-up and launches confetti. This is handled in the "script.js" section below.
+  -->
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Hey My Love Reemu ❤️</title>
+
+  <!-- Google Fonts: Poppins (clean) + Dancing Script (romantic) -->
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Dancing+Script:wght@600;700&family=Poppins:wght@300;400;600;700&display=swap" rel="stylesheet">
+
+  <!-- Tailwind CSS (for beautiful, responsive styling) -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    // Tailwind configuration to use our chosen fonts
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Poppins', 'ui-sans-serif', 'system-ui'],
+            script: ['Dancing Script', 'cursive']
+          },
+          colors: {
+            roseglass: '#ffe5ef'
+          }
+        }
+      }
+    }
+  </script>
+
+  <style>
+    /*
+      style.css
+      This section contains custom styles and animations.
+
+      Learning:
+      - CSS selectors tell the browser "what to style."
+        Examples:
+          .className  -> targets all elements with that class
+          #idName     -> targets the single element with that ID
+          tagname     -> targets all elements by tag (like h1, p, button)
+          .parent .child -> targets elements with .child inside .parent
+
+      - We'll create:
+        1) Floating heart animations in the background
+        2) Smooth fade-in effects for text and sections
+        3) Confetti styling for the celebration
+    */
+
+    /* Global smooth fade-in utility */
+    .fade-in {
+      opacity: 0;
+      transform: translateY(10px);
+      transition: opacity 800ms ease, transform 800ms ease; /* Smoothly show elements */
+    }
+    .fade-in.show {
+      opacity: 1;
+      transform: translateY(0);
+    }
+
+    /* Background animated hearts container (sits behind everything) */
+    .hearts-canvas {
+      position: fixed;     /* Stays put while scrolling */
+      inset: 0;            /* Fill the entire screen */
+      pointer-events: none;/* Clicks go through to the page */
+      z-index: 0;          /* Keep behind main content */
+      overflow: hidden;    /* Hide hearts as they leave the screen */
+    }
+
+    /* Individual heart bubbles */
+    .heart {
+      position: absolute;
+      width: 18px;
+      height: 18px;
+      transform: rotate(45deg);
+      opacity: 0.85;
+      animation: floatUp linear forwards;
+      /* Create a heart using two circles and a square with a gradient fill */
+      background: radial-gradient(circle at 30% 30%, rgba(255,255,255,0.9) 0 25%, transparent 26%),
+                  radial-gradient(circle at 70% 30%, rgba(255,255,255,0.9) 0 25%, transparent 26%),
+                  linear-gradient(135deg, rgba(255, 92, 143, 0.95), rgba(255, 174, 200, 0.95));
+      border-radius: 4px 4px 2px 4px; /* soft corners */
+      box-shadow: 0 6px 18px rgba(255, 64, 129, 0.25);
+    }
+
+    /* Heart float animation (starts below screen, goes up, slightly drifting) */
+    @keyframes floatUp {
+      0% {
+        transform: translateY(0) rotate(45deg) scale(0.8);
+        opacity: 0;
+      }
+      10% { opacity: 0.9; }
+      100% {
+        transform: translateY(-110vh) rotate(45deg) scale(1.1);
+        opacity: 0;
+      }
+    }
+
+    /* Confetti pieces */
+    .confetti {
+      position: fixed;
+      top: -10px;
+      width: 10px;
+      height: 18px;
+      opacity: 0.95;
+      border-radius: 2px;
+      z-index: 50; /* Above overlay */
+      animation: fall linear forwards;
+      box-shadow: 0 4px 10px rgba(0,0,0,0.12);
+    }
+
+    @keyframes fall {
+      0% {
+        transform: translateY(-20px) rotate(0deg);
+      }
+      100% {
+        transform: translateY(110vh) rotate(720deg);
+      }
+    }
+
+    /* Sweet glowing button effect */
+    .love-btn {
+      box-shadow:
+        0 10px 25px rgba(255, 64, 129, 0.35),
+        inset 0 0 0 rgba(255,255,255,0.0);
+      transition: transform 200ms ease, box-shadow 250ms ease, filter 250ms ease;
+    }
+    .love-btn:hover {
+      transform: translateY(-2px);
+      box-shadow:
+        0 16px 35px rgba(255, 64, 129, 0.45),
+        inset 0 0 0 rgba(255,255,255,0.0);
+      filter: brightness(1.03);
+    }
+    .love-btn:active {
+      transform: translateY(0);
+    }
+
+    /* Modal backdrop blur for the pop-up */
+    .backdrop-blur {
+      backdrop-filter: blur(8px);
+      -webkit-backdrop-filter: blur(8px);
+    }
+
+    /* Gallery SVG placeholder hover effect */
+    .card-hover {
+      transition: transform 250ms ease, box-shadow 250ms ease, background 250ms ease;
+    }
+    .card-hover:hover {
+      transform: translateY(-4px);
+      box-shadow: 0 18px 40px rgba(255, 64, 129, 0.25);
+    }
+
+    /* Pastel glass panel */
+    .glass {
+      background: linear-gradient(135deg, rgba(255,255,255,0.66), rgba(255,255,255,0.35));
+      border: 1px solid rgba(255,255,255,0.45);
+      box-shadow: 0 20px 60px rgba(255, 0, 102, 0.18);
+    }
+
+    /* Make sure long lines wrap nicely on small screens */
+    .nice-text {
+      word-break: break-word;
+      line-height: 1.7;
+    }
+
+    /* --- Deployment Hint (Comment) ---
+      To host this for free:
+      - GitHub Pages:
+        1) Create a GitHub repo, add your files (index.html, style.css, script.js)
+        2) Push to main branch
+        3) In repo Settings > Pages > Select "Deploy from branch" (main / root)
+        4) Open the provided URL
+
+      - Netlify:
+        1) Go to netlify.com, drag-and-drop your folder into the dashboard
+        2) It auto-deploys and gives you a link
+
+      - Vercel:
+        1) Install Vercel CLI or use the dashboard
+        2) Import your repo or folder
+        3) Click Deploy, get your link
+    */
+  </style>
+</head>
+
+<body class="min-h-screen font-sans text-rose-900 relative overflow-x-hidden"
+      style="background: radial-gradient(1200px 800px at -10% -10%, #ffe3ec 0%, #ffd1e1 38%, #ffc2d8 55%, #ff9ec0 78%, #ff86b2 92%), linear-gradient(135deg, #ffd6e6, #ffdbe9);">
+
+  <!-- Floating hearts layer -->
+  <div id="heartsCanvas" class="hearts-canvas" aria-hidden="true"></div>
+
+  <!-- Main content wrapper -->
+  <main class="relative z-10">
+    <!-- Header -->
+    <header class="max-w-5xl mx-auto px-6 sm:px-8 pt-12 sm:pt-16">
+      <div class="glass rounded-3xl p-6 sm:p-10">
+        <h1 class="font-script text-4xl sm:text-6xl text-rose-700 drop-shadow-sm fade-in text-center">
+          Hey My Love Reema❤️
+        </h1>
+        <p class="mt-5 text-center nice-text fade-in text-rose-700/90">
+          <!--
+            What is a <div> and why used?
+            - <div> is a general-purpose container. We use it to group related content or to apply layout and styles as one block.
+            Here we use sections (<header>, <section>, <footer>) for meaning, and <div> inside for layout and grouping.
+          -->
+          I made this little page just for you.
+        </p>
+      </div>
+    </header>
+
+    <!-- Main Section: Sweet Message -->
+    <section class="max-w-5xl mx-auto px-6 sm:px-8 mt-10 sm:mt-14">
+      <div class="rounded-3xl p-6 sm:p-10 glass">
+        <p class="text-xl sm:text-2xl nice-text fade-in text-rose-800">
+          I know you’re upset… but I just want to remind you how much you mean to me.
+          You are my favorite person, my safe place, and the best part of every day. I’m sorry—and I promise to do better.
+        </p>
+      </div>
+    </section>
+	
+    <!-- Photo Gallery Section (placeholder images) -->
+    <section class="max-w-5xl mx-auto px-6 sm:px-8 mt-10 sm:mt-14">
+      <h2 class="font-script text-3xl sm:text-4xl text-rose-700 fade-in text-center">Our Little Moments 📸</h2>
+     
+      <!--
+        Why not external image links?
+        - To keep this self-contained and reliable, we’re using built-in SVG placeholders you can easily replace.
+      -->
+      <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6 mt-6">
+        <!-- Card 1 -->
+        <div class="glass rounded-2xl p-4 card-hover fade-in">
+          <div class="aspect-[4/3] rounded-xl flex items-center justify-center bg-gradient-to-br from-pink-100 to-roseglass">
+           <img src="C:\Users\ASUS\OneDrive\Pictures\My New Clips\20250628_082907.jpg">
+          
+            <!-- Simple SVG placeholder -->
+            <svg width="120" height="120" viewBox="0 0 120 120" aria-label="Photo placeholder" role="img">
+              <defs>
+                <linearGradient id="g1" x1="0" y1="0" x2="1" y2="1">
+                  <stop offset="0%" stop-color="#ff7aa2"/>
+                  <stop offset="100%" stop-color="#ffb3cc"/>
+                </linearGradient>
+              </defs>
+              <rect x="10" y="10" width="100" height="100" rx="12" fill="url(#g1)" />
+              <path d="M35 75 L55 55 L68 68 L80 58 L95 75 L95 95 L35 95 Z" fill="rgba(255,255,255,0.65)"/>
+              <circle cx="48" cy="42" r="8" fill="rgba(255,255,255,0.75)"/>
+            </svg>
+          </div>
+          <p class="mt-3 text-rose-800/90 text-sm">A moment I’ll never forget.</p>
+        </div>
+
+        <!-- Card 2 -->
+        <div class="glass rounded-2xl p-4 card-hover fade-in">
+          <div class="aspect-[4/3] rounded-xl flex items-center justify-center bg-gradient-to-br from-roseglass to-pink-100">
+          <img src="C:\Users\ASUS\OneDrive\Pictures\My New Clips\20250628_082846.jpg">
+          
+            <svg width="120" height="120" viewBox="0 0 120 120" aria-label="Photo placeholder" role="img">
+              <defs>
+                <linearGradient id="g2" x1="1" y1="0" x2="0" y2="1">
+                  <stop offset="0%" stop-color="#ff94b8"/>
+                  <stop offset="100%" stop-color="#ffc9dc"/>
+                </linearGradient>
+              </defs>
+              <rect x="10" y="10" width="100" height="100" rx="12" fill="url(#g2)" />
+              <path d="M30 85 Q60 45 90 85 Z" fill="rgba(255,255,255,0.7)"/>
+              <circle cx="60" cy="45" r="12" fill="rgba(255,255,255,0.85)"/>
+            </svg>
+          </div>
+          <p class="mt-3 text-rose-800/90 text-sm">Smiles that felt like sunshine.</p>
+        </div>
+
+        <!-- Card 3 -->
+        <div class="glass rounded-2xl p-4 card-hover fade-in">
+          <div class="aspect-[4/3] rounded-xl flex items-center justify-center bg-gradient-to-br from-pink-100 to-roseglass">
+          <img src="C:\Users\ASUS\OneDrive\Pictures\My New Clips\20250628_082918.jpg">
+            <svg width="120" height="120" viewBox="0 0 120 120" aria-label="Photo placeholder" role="img">
+              <defs>
+                <linearGradient id="g3" x1="0" y1="1" x2="1" y2="0">
+                  <stop offset="0%" stop-color="#ff82ad"/>
+                  <stop offset="100%" stop-color="#ffb8d1"/>
+                </linearGradient>
+              </defs>
+              <rect x="10" y="10" width="100" height="100" rx="12" fill="url(#g3)" />
+              <path d="M60 30 C80 30, 90 45, 60 70 C30 45, 40 30, 60 30 Z" fill="rgba(255,255,255,0.85)"/>
+            </svg>
+          </div>
+          <p class="mt-3 text-rose-800/90 text-sm">Where my heart belongs.</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- Cute Surprise Section -->
+    <section class="max-w-5xl mx-auto px-6 sm:px-8 mt-10 sm:mt-14 mb-16">
+      <div class="glass rounded-3xl p-6 sm:p-10 text-center">
+        <h3 class="font-script text-3xl sm:text-4xl text-rose-700 fade-in">A little surprise for you…</h3>
+        <button id="loveBtn"
+                class="love-btn mt-6 inline-flex items-center gap-2 bg-gradient-to-r from-pink-500 to-rose-500 text-white px-6 sm:px-8 py-3 sm:py-4 rounded-full text-lg sm:text-xl font-semibold focus:outline-none focus:ring-4 focus:ring-pink-300 fade-in"
+                aria-haspopup="dialog" aria-controls="loveModal">
+          Click me if you still love me 💕
+        </button>
+
+        <!-- Pop-up Modal -->
+        <div id="loveModal"
+             class="hidden fixed inset-0 flex items-center justify-center p-6 backdrop-blur"
+             role="dialog" aria-modal="true" aria-labelledby="modalTitle" aria-describedby="modalDesc">
+          <!-- Modal overlay -->
+          <div id="modalOverlay" class="absolute inset-0 bg-rose-900/30"></div>
+
+          <!-- Modal content -->
+          <div class="relative z-10 w-full max-w-lg glass rounded-3xl p-6 sm:p-8 text-center">
+            <h4 id="modalTitle" class="font-script text-3xl sm:text-4xl text-rose-700">Yay! I knew you love me 😘</h4>
+            <p id="modalDesc" class="mt-3 text-rose-800/90 nice-text">
+              I promise to always make you smile.
+            </p>
+            <button id="closeModal"
+                    class="mt-6 inline-flex items-center bg-gradient-to-r from-rose-500 to-pink-500 text-white px-5 py-3 rounded-full font-semibold focus:outline-none focus:ring-4 focus:ring-pink-300">
+              Aww, thank you 💖
+            </button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Cute Questions Section -->
+    <section class="max-w-5xl mx-auto px-6 sm:px-8 mt-10 sm:mt-14">
+      <div class="glass rounded-3xl p-6 sm:p-10">
+        <h3 class="font-script text-3xl sm:text-4xl text-rose-700 text-center fade-in">Answer me these cute questions…</h3>
+        <p class="text-center text-rose-700/80 mt-2 fade-in">Tap an answer and I’ll do the rest 💗</p>
+
+        <div class="mt-6 space-y-5">
+          <!-- Q1 -->
+          <div class="rounded-2xl bg-white/60 border border-white/60 p-4 sm:p-5">
+            <div class="text-rose-900 font-semibold">1) Will you let me hug you tightly?</div>
+            <div class="mt-3 flex flex-wrap gap-3">
+              <button class="q-btn yes love-btn bg-gradient-to-r from-pink-500 to-rose-500 text-white px-4 py-2 rounded-full">Yes! 🥰</button>
+              <button class="q-btn no bg-white/80 text-rose-700 px-4 py-2 rounded-full border border-rose-200">Maybe later 😌</button>
+              <span class="q-reply text-rose-700/90"></span>
+            </div>
+          </div>
+
+          <!-- Q2 -->
+          <div class="rounded-2xl bg-white/60 border border-white/60 p-4 sm:p-5">
+            <div class="text-rose-900 font-semibold">2) Am I your favourite snack?</div>
+            <div class="mt-3 flex flex-wrap gap-3">
+              <button class="q-btn yes love-btn bg-gradient-to-r from-pink-500 to-rose-500 text-white px-4 py-2 rounded-full">Yes Obviously 😋</button>
+              <button class="q-btn no bg-white/80 text-rose-700 px-4 py-2 rounded-full border border-rose-200">Not Kutte ho tum ! 🙈</button>
+              <span class="q-reply text-rose-700/90"></span>
+            </div>
+          </div>
+
+          <!-- Q3 -->
+          <div class="rounded-2xl bg-white/60 border border-white/60 p-4 sm:p-5">
+            <div class="text-rose-900 font-semibold">3) Will you forgive me and let me kiss you?</div>
+            <div class="mt-3 flex flex-wrap gap-3">
+              <button class="q-btn yes love-btn bg-gradient-to-r from-pink-500 to-rose-500 text-white px-4 py-2 rounded-full">Of course 💞</button>
+              <button class="q-btn no bg-white/80 text-rose-700 px-4 py-2 rounded-full border border-rose-200">I need a bit more time</button>
+              <span class="q-reply text-rose-700/90"></span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Tiny inline logic just for this section: when a button is clicked, we show a sweet reply next to it. -->
+        <script>
+          (function cuteQuestions(){
+            const container = document.currentScript.parentElement;
+            const pairs = container.querySelectorAll('.q-btn');
+
+            pairs.forEach(btn => {
+              btn.addEventListener('click', () => {
+                const wrap = btn.closest('div.mt-3');
+                const reply = wrap.querySelector('.q-reply');
+                const yes = wrap.querySelector('.q-btn.yes');
+                const no = wrap.querySelector('.q-btn.no');
+
+                // Visual toggle
+                [yes, no].forEach(b => b.classList.remove('ring-4', 'ring-pink-300'));
+
+                if (btn.classList.contains('yes')) {
+                  reply.textContent = 'Yay! It’s a date then! 💖';
+                  yes.classList.add('ring-4','ring-pink-300');
+                } else {
+                  reply.textContent = 'Okay… I’ll be patient and keep loving you 💗';
+                  no.classList.add('ring-4','ring-pink-300');
+                }
+              });
+            });
+          })();
+        </script>
+      </div>
+    </section>
+
+    <!-- Footer -->
+    <footer class="max-w-5xl mx-auto px-6 sm:px-8 pb-10">
+      <div class="text-center text-rose-800/80 fade-in">
+        Forever Yours 💖 – Your Nibba Satwik
+      </div>
+    </footer>
+  </main>
+
+  <script>
+    /*
+      script.js
+      This section adds interactivity and animations.
+
+      Learning:
+      - How events work:
+        An "event" is something that happens (like a button click).
+        We can "listen" for it with addEventListener('click', ...).
+        When the event happens, we run some code (called a "handler") to respond—like opening a pop-up.
+
+      What we add here:
+      1) Reveal elements smoothly as the page loads (fade-in)
+      2) Floating hearts in the background
+      3) Pop-up that shows when clicking the love button
+      4) Confetti celebration that falls from the top
+    */
+
+    // 1) Reveal content with fade-in
+    document.addEventListener('DOMContentLoaded', () => {
+      // Find all elements we want to reveal
+      const fadeEls = document.querySelectorAll('.fade-in');
+      // Stagger their appearance for a gentle entrance
+      fadeEls.forEach((el, i) => {
+        setTimeout(() => {
+          el.classList.add('show');
+        }, 200 + i * 150);
+      });
+    });
+
+    // 2) Floating hearts generator
+    (function createFloatingHearts() {
+      const canvas = document.getElementById('heartsCanvas');
+      const colors = [
+        'linear-gradient(135deg, rgba(255, 92, 143, 0.95), rgba(255, 174, 200, 0.95))',
+        'linear-gradient(135deg, rgba(255, 123, 172, 0.95), rgba(255, 196, 215, 0.95))',
+        'linear-gradient(135deg, rgba(255, 88, 142, 0.95), rgba(255, 160, 196, 0.95))'
+      ];
+
+      function spawnHeart() {
+        const heart = document.createElement('span');
+        heart.className = 'heart';
+
+        // Random starting horizontal position
+        const startLeft = Math.random() * 100; // percentage
+        heart.style.left = startLeft + 'vw';
+
+        // Random animation duration and size for variety
+        const duration = 6 + Math.random() * 6; // 6s - 12s
+        heart.style.animationDuration = duration + 's';
+
+        const size = 12 + Math.random() * 16; // 12px - 28px
+        heart.style.width = size + 'px';
+        heart.style.height = size + 'px';
+
+        // Random gentle drift by setting a starting translateY below the viewport
+        heart.style.bottom = (-10 - Math.random() * 20) + 'px';
+
+        // Randomize color gradient
+        heart.style.background = `radial-gradient(circle at 30% 30%, rgba(255,255,255,0.9) 0 25%, transparent 26%),
+                                  radial-gradient(circle at 70% 30%, rgba(255,255,255,0.9) 0 25%, transparent 26%),
+                                  ${colors[Math.floor(Math.random() * colors.length)]}`;
+
+        canvas.appendChild(heart);
+
+        // Remove the heart after it finishes floating to keep the page light
+        setTimeout(() => {
+          heart.remove();
+        }, duration * 1000 + 500);
+      }
+
+      // Create hearts at a steady rhythm
+      const heartTimer = setInterval(spawnHeart, 450);
+
+      // Safety: if the page is hidden (like changing tabs), pause creation
+      document.addEventListener('visibilitychange', () => {
+        if (document.hidden) {
+          clearInterval(heartTimer);
+        }
+      });
+    })();
+
+    // 3) Pop-up behavior
+    const loveBtn = document.getElementById('loveBtn');
+    const loveModal = document.getElementById('loveModal');
+    const closeModal = document.getElementById('closeModal');
+    const modalOverlay = document.getElementById('modalOverlay');
+
+    function openModal() {
+      loveModal.classList.remove('hidden');
+      // Launch confetti when opening
+      launchConfetti(120); // Small burst
+      // Focus for accessibility
+      closeModal.focus();
+    }
+
+    function hideModal() {
+      loveModal.classList.add('hidden');
+    }
+
+    loveBtn.addEventListener('click', openModal);
+    closeModal.addEventListener('click', hideModal);
+    modalOverlay.addEventListener('click', hideModal);
+
+    // Escape key closes the modal
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape' && !loveModal.classList.contains('hidden')) {
+        hideModal();
+      }
+    });
+
+    // 4) Confetti celebration
+    function launchConfetti(count = 150) {
+      const colors = ['#ff4d94', '#ff80b3', '#ffd1e6', '#ff6699', '#ff99c2', '#ffffff'];
+      const durations = [5, 6, 7]; // Varied fall durations
+
+      for (let i = 0; i < count; i++) {
+        const piece = document.createElement('span');
+        piece.className = 'confetti';
+
+        // Random position across the top
+        piece.style.left = Math.random() * 100 + 'vw';
+
+        // Random size
+        const w = 6 + Math.random() * 10;
+        const h = 10 + Math.random() * 16;
+        piece.style.width = w + 'px';
+        piece.style.height = h + 'px';
+
+        // Random color
+        piece.style.background = colors[Math.floor(Math.random() * colors.length)];
+
+        // Random animation duration
+        const duration = durations[Math.floor(Math.random() * durations.length)];
+        piece.style.animationDuration = duration + 's';
+
+        // Little sideways sway using translateX; choose a random delay so it feels natural
+        piece.style.transition = 'transform 0.3s ease';
+        piece.style.transform = `translateX(${(Math.random() - 0.5) * 40}px)`;
+
+        document.body.appendChild(piece);
+
+        // Clean up after it falls
+        setTimeout(() => piece.remove(), duration * 1000 + 500);
+      }
+    }
+  </script>
+<script>(function(){function c(){var b=a.contentDocument||a.contentWindow.document;if(b){var d=b.createElement('script');d.innerHTML="window.__CF$cv$params={r:'97099a7e912c91df',t:'MTc1NTQzODIzOC4wMDAwMDA='};var a=document.createElement('script');a.nonce='';a.src='/cdn-cgi/challenge-platform/scripts/jsd/main.js';document.getElementsByTagName('head')[0].appendChild(a);";b.getElementsByTagName('head')[0].appendChild(d)}}if(document.body){var a=document.createElement('iframe');a.height=1;a.width=1;a.style.position='absolute';a.style.top=0;a.style.left=0;a.style.border='none';a.style.visibility='hidden';document.body.appendChild(a);if('loading'!==document.readyState)c();else if(window.addEventListener)document.addEventListener('DOMContentLoaded',c);else{var e=document.onreadystatechange||function(){};document.onreadystatechange=function(b){e(b);'loading'!==document.readyState&&(document.onreadystatechange=e,c())}}}})();</script></body>
+</html>
